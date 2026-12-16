@@ -1,0 +1,31 @@
+
+# Dependencies
+**/node_modules/
+
+# Build files
+**/dist/
+
+# Uploaded videos
+**/uploads/
+
+# Environment secrets
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+**/node_modules/
+**/dist/
+**/uploads/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+Thumbs.db
+frontend.zip
