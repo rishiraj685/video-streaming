@@ -4,7 +4,7 @@ import multer from "multer"
 import {v4 as uuidv4 } from "uuid"
 import path from "path"
 import fs from "fs"
-import{exec} from "child_process" //watch out
+import{spawn} from "child_process" //watch out
 import {stderr,stdout} from "process"
 
 const app = express()

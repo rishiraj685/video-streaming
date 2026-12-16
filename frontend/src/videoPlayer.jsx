@@ -1,54 +1,100 @@
-import React, { useRef, useEffect } from "react";
+
+import React, { useRef, useEffect, useState } from "react";
 import videojs from "video.js";
 import "video.js/dist/video-js.css";
 
-export const VideoPlayer = (props) => {
+export const VideoPlayer = ({ options, onReady }) => {
   const videoRef = useRef(null);
   const playerRef = useRef(null);
-  const { options, onReady } = props;
+  const [qualities, setQualities] = useState([]);
+  const [selectedQuality, setSelectedQuality] = useState("Auto");
 
   useEffect(() => {
-    // Make sure Video.js player is only initialized once
-    if (!playerRef.current) {
-      // The Video.js player needs to be _inside_ the component el for React 18 Strict Mode.
-      const videoElement = document.createElement("video-js");
+    if (!videoRef.current || playerRef.current) return;
 
-      videoElement.classList.add("vjs-big-play-centered");
-      videoRef.current.appendChild(videoElement);
+    const videoElement = document.createElement("video-js");
+    videoElement.classList.add("vjs-big-play-centered");
+    videoRef.current.appendChild(videoElement);
 
-      const player = (playerRef.current = videojs(videoElement, options, () => {
-        videojs.log("player is ready");
-        onReady && onReady(player);
-      }));
+    const player = videojs(videoElement, options, () => {
+      console.log("Player is ready");
+      onReady?.(player);
 
-      // You could update an existing player in the `else` block here
-      // on prop change, for example:
-    } else {
-      const player = playerRef.current;
+      const qualityLevels = player.qualityLevels?.();
 
-      player.autoplay(options.autoplay);
-      player.src(options.sources);
-    }
-  }, [options, videoRef]);
+      if (!qualityLevels) {
+        console.error("Quality Levels API not available");
+        return;
+      }
 
-  // Dispose the Video.js player when the functional component unmounts
-  useEffect(() => {
-    const player = playerRef.current;
+      const updateQualities = () => {
+        const levels = [];
+
+        for (let i = 0; i < qualityLevels.length; i++) {
+          const level = qualityLevels[i];
+
+          levels.push({
+            index: i,
+            height: level.height
+          });
+        }
+
+        setQualities(levels);
+      };
+
+      qualityLevels.on("addqualitylevel", updateQualities);
+      updateQualities();
+    });
+
+    playerRef.current = player;
 
     return () => {
       if (player && !player.isDisposed()) {
         player.dispose();
-        playerRef.current = null;
       }
+      playerRef.current = null;
     };
-  }, [playerRef]);
+  }, []);
+
+  const changeQuality = (value) => {
+    setSelectedQuality(value);
+
+    const player = playerRef.current;
+    if (!player) return;
+
+    const levels = player.qualityLevels?.();
+    if (!levels) return;
+
+    for (let i = 0; i < levels.length; i++) {
+      levels[i].enabled =
+        value === "Auto" ||
+        levels[i].height === Number(value);
+    }
+  };
 
   return (
-    <div
-      data-vjs-player
-      style={{ width: "600px" }}
-    >
-      <div ref={videoRef} />
+    <div style={{ width: "600px", maxWidth: "100%" }}>
+      <div data-vjs-player>
+        <div ref={videoRef} />
+      </div>
+
+      <div style={{ marginTop: "12px" }}>
+        <label htmlFor="quality">Video Quality: </label>
+
+        <select
+          id="quality"
+          value={selectedQuality}
+          onChange={(e) => changeQuality(e.target.value)}
+        >
+          <option value="Auto">Auto</option>
+
+          {qualities.map((quality) => (
+            <option key={quality.index} value={quality.height}>
+              {quality.height}p
+            </option>
+          ))}
+        </select>
+      </div>
     </div>
   );
 };
